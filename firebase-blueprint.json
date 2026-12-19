@@ -1,0 +1,174 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile, matchmaking preferences, and app appearance settings.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "nickname": { "type": "string", "description": "Display nickname shown in drawer and chats." },
+        "age": { "type": "integer", "description": "User age (minimum 18)." },
+        "gender": { "type": "string", "enum": ["Man", "Woman", "Non-binary"] },
+        "intent": { "type": "string", "description": "Chat intent." },
+        "zodiac": { "type": "string", "description": "Zodiac sign label." },
+        "bio": { "type": "string", "description": "Short bio." },
+        "interests": { "type": "array", "description": "Up to 12 interest tags." },
+        "avatarUrl": { "type": "string", "description": "Optional Cloudinary or local photo URI." },
+        "lookingForGender": { "type": "string", "enum": ["All genders", "Man", "Woman"] },
+        "minAge": { "type": "integer", "description": "Minimum preferred match age (>= 18)." },
+        "maxAge": { "type": "integer", "description": "Maximum preferred match age (<= 99)." },
+        "darkTheme": { "type": "boolean", "description": "Whether dark mode is enabled." },
+        "wallpaperKey": { "type": "string", "description": "Default chat wallpaper preset key." },
+        "readReceiptsEnabled": { "type": "boolean", "description": "Whether read receipts are shown." },
+        "photoConsentRequired": { "type": "boolean", "description": "Require tap before revealing incoming photos." },
+        "seedInitialized": { "type": "boolean", "description": "Whether starter conversations were created." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["userId", "nickname", "age", "gender", "lookingForGender", "minAge", "maxAge", "createdAt", "updatedAt"]
+    },
+    "ChatThread": {
+      "title": "ChatThread",
+      "description": "A 1-on-1 random chat conversation owned by the signed-in user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "peerName": { "type": "string" },
+        "peerAge": { "type": "integer" },
+        "peerGender": { "type": "string" },
+        "peerIntent": { "type": "string" },
+        "peerZodiac": { "type": "string" },
+        "peerBio": { "type": "string" },
+        "peerInterests": { "type": "array" },
+        "peerAvatarKey": { "type": "string" },
+        "peerPhotoUrls": { "type": "array" },
+        "peerOnline": { "type": "boolean" },
+        "peerTyping": { "type": "boolean" },
+        "lastMessage": { "type": "string" },
+        "lastMessageType": { "type": "string", "enum": ["text", "audio", "photos"] },
+        "lastMessageTimeLabel": { "type": "string" },
+        "lastMessageOutgoing": { "type": "boolean" },
+        "lastMessageRead": { "type": "boolean" },
+        "unreadCount": { "type": "integer" },
+        "favorited": { "type": "boolean" },
+        "blocked": { "type": "boolean" },
+        "wallpaperKey": { "type": "string" },
+        "sortOrder": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "peerName", "peerAge", "peerGender", "lastMessage", "lastMessageType", "unreadCount", "favorited", "blocked", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "A message inside a user's chat thread.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "senderRole": { "type": "string", "enum": ["me", "peer"] },
+        "senderName": { "type": "string" },
+        "text": { "type": "string" },
+        "messageType": { "type": "string", "enum": ["text", "audio", "photos"] },
+        "audioDurationSec": { "type": "integer" },
+        "replyToId": { "type": "string" },
+        "replySender": { "type": "string" },
+        "replyText": { "type": "string" },
+        "photoUrls": { "type": "array" },
+        "photosConsented": { "type": "boolean" },
+        "photosDismissed": { "type": "boolean" },
+        "readReceipt": { "type": "string", "enum": ["sent", "delivered", "read"] },
+        "timeLabel": { "type": "string" },
+        "sortOrder": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "senderRole", "senderName", "text", "messageType", "readReceipt", "timeLabel", "sortOrder", "createdAt"]
+    },
+    "UserReport": {
+      "title": "UserReport",
+      "description": "Safety report filed by the authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "chatId": { "type": "string" },
+        "peerName": { "type": "string" },
+        "reason": { "type": "string" },
+        "details": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "chatId", "peerName", "reason", "createdAt"]
+    },
+    "MatchTicket": {
+      "title": "MatchTicket",
+      "description": "Matchmaking search ticket recording user filter preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "lookingForGender": { "type": "string", "enum": ["All genders", "Man", "Woman"] },
+        "minAge": { "type": "integer" },
+        "maxAge": { "type": "integer" },
+        "status": { "type": "string", "enum": ["searching", "matched", "cancelled"] },
+        "matchedChatId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "lookingForGender", "minAge", "maxAge", "status", "createdAt", "updatedAt"]
+    },
+    "SafetyReport": {
+      "title": "SafetyReport",
+      "description": "Global moderation queue entry readable and triaged only by verified admins.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "chatId": { "type": "string" },
+        "peerName": { "type": "string" },
+        "reason": { "type": "string" },
+        "details": { "type": "string" },
+        "status": { "type": "string", "enum": ["open", "reviewed", "resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "chatId", "peerName", "reason", "status", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Allowlisted admin UID record manageable only by admins.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "addedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "addedBy", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile, preferences, and theme settings."
+    },
+    "/users/{userId}/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/ChatThread" },
+      "description": "User's active and archived 1-on-1 random chat threads."
+    },
+    "/users/{userId}/chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages belonging to a specific chat thread."
+    },
+    "/users/{userId}/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/UserReport" },
+      "description": "Safety reports submitted by the user."
+    },
+    "/users/{userId}/queue/{ticketId}": {
+      "schema": { "$ref": "#/entities/MatchTicket" },
+      "description": "Active and historical matchmaking queue tickets for the user."
+    },
+    "/safety_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/SafetyReport" },
+      "description": "Admin moderation queue for submitted safety reports."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Admin role allowlist."
+    }
+  }
+}

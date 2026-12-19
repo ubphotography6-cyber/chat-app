@@ -1,0 +1,325 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email_verified == true &&
+         request.auth.token.email == 'unniunni907@gmail.com') ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(value) {
+      return value is timestamp && value <= request.time;
+    }
+
+    function isValidStringList(value, maxSize) {
+      return value is list && value.size() <= maxSize && (value.size() == 0 || value[0] is string);
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId == userId
+        && data.nickname is string && data.nickname.size() >= 1 && data.nickname.size() <= 40
+        && data.age is int && data.age >= 18 && data.age <= 99
+        && data.gender in ['Man', 'Woman', 'Non-binary']
+        && data.lookingForGender in ['All genders', 'Man', 'Woman']
+        && data.minAge is int && data.minAge >= 18 && data.minAge <= 99
+        && data.maxAge is int && data.maxAge >= data.minAge && data.maxAge <= 99
+        && (!('intent' in data) || (data.intent is string && data.intent.size() <= 60))
+        && (!('zodiac' in data) || (data.zodiac is string && data.zodiac.size() <= 30))
+        && (!('bio' in data) || (data.bio is string && data.bio.size() <= 240))
+        && (!('interests' in data) || isValidStringList(data.interests, 16))
+        && (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 1000))
+        && (!('darkTheme' in data) || data.darkTheme is bool)
+        && (!('wallpaperKey' in data) || (data.wallpaperKey is string && data.wallpaperKey.size() <= 40))
+        && (!('readReceiptsEnabled' in data) || data.readReceiptsEnabled is bool)
+        && (!('photoConsentRequired' in data) || data.photoConsentRequired is bool)
+        && (!('seedInitialized' in data) || data.seedInitialized is bool)
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidChatThread(data, userId) {
+      return data.userId == userId
+        && data.peerName is string && data.peerName.size() >= 1 && data.peerName.size() <= 50
+        && data.peerAge is int && data.peerAge >= 18 && data.peerAge <= 99
+        && data.peerGender is string && data.peerGender.size() >= 1 && data.peerGender.size() <= 30
+        && data.lastMessage is string && data.lastMessage.size() <= 400
+        && data.lastMessageType in ['text', 'audio', 'photos']
+        && data.unreadCount is int && data.unreadCount >= 0 && data.unreadCount <= 9999
+        && data.favorited is bool
+        && data.blocked is bool
+        && data.sortOrder is int
+        && (!('peerIntent' in data) || (data.peerIntent is string && data.peerIntent.size() <= 60))
+        && (!('peerZodiac' in data) || (data.peerZodiac is string && data.peerZodiac.size() <= 30))
+        && (!('peerBio' in data) || (data.peerBio is string && data.peerBio.size() <= 240))
+        && (!('peerInterests' in data) || isValidStringList(data.peerInterests, 16))
+        && (!('peerAvatarKey' in data) || (data.peerAvatarKey is string && data.peerAvatarKey.size() <= 1000))
+        && (!('peerPhotoUrls' in data) || isValidStringList(data.peerPhotoUrls, 10))
+        && (!('peerOnline' in data) || data.peerOnline is bool)
+        && (!('peerTyping' in data) || data.peerTyping is bool)
+        && (!('lastMessageTimeLabel' in data) || (data.lastMessageTimeLabel is string && data.lastMessageTimeLabel.size() <= 30))
+        && (!('lastMessageOutgoing' in data) || data.lastMessageOutgoing is bool)
+        && (!('lastMessageRead' in data) || data.lastMessageRead is bool)
+        && (!('wallpaperKey' in data) || (data.wallpaperKey is string && data.wallpaperKey.size() <= 40))
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidChatMessage(data, userId) {
+      return data.userId == userId
+        && data.senderRole in ['me', 'peer']
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 50
+        && data.text is string && data.text.size() <= 1500
+        && data.messageType in ['text', 'audio', 'photos']
+        && data.readReceipt in ['sent', 'delivered', 'read']
+        && data.timeLabel is string && data.timeLabel.size() <= 30
+        && data.sortOrder is int
+        && (!('audioDurationSec' in data) || (data.audioDurationSec is int && data.audioDurationSec >= 0 && data.audioDurationSec <= 600))
+        && (!('replyToId' in data) || (data.replyToId is string && data.replyToId.size() <= 128))
+        && (!('replySender' in data) || (data.replySender is string && data.replySender.size() <= 50))
+        && (!('replyText' in data) || (data.replyText is string && data.replyText.size() <= 300))
+        && (!('photoUrls' in data) || isValidStringList(data.photoUrls, 10))
+        && (!('photosConsented' in data) || data.photosConsented is bool)
+        && (!('photosDismissed' in data) || data.photosDismissed is bool)
+        && isValidTimestamp(data.createdAt);
+    }
+
+    function isValidUserReport(data, userId) {
+      return data.userId == userId
+        && data.chatId is string && data.chatId.size() >= 1 && data.chatId.size() <= 128
+        && data.peerName is string && data.peerName.size() >= 1 && data.peerName.size() <= 50
+        && data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 80
+        && (!('details' in data) || (data.details is string && data.details.size() <= 500))
+        && isValidTimestamp(data.createdAt);
+    }
+
+    function isValidSafetyReport(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+        && data.chatId is string && data.chatId.size() >= 1 && data.chatId.size() <= 128
+        && data.peerName is string && data.peerName.size() >= 1 && data.peerName.size() <= 50
+        && data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 80
+        && (!('details' in data) || (data.details is string && data.details.size() <= 500))
+        && data.status in ['open', 'reviewed', 'resolved']
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAdminRecord(data) {
+      return data.email is string && data.email.size() >= 3 && data.email.size() <= 120
+        && data.addedBy is string && data.addedBy.size() >= 1 && data.addedBy.size() <= 128
+        && isValidTimestamp(data.createdAt);
+    }
+
+    function isValidMatchTicket(data, userId) {
+      return data.userId == userId
+        && data.lookingForGender in ['All genders', 'Man', 'Woman']
+        && data.minAge is int && data.minAge >= 18 && data.minAge <= 99
+        && data.maxAge is int && data.maxAge >= data.minAge && data.maxAge <= 99
+        && data.status in ['searching', 'matched', 'cancelled']
+        && (!('matchedChatId' in data) || (data.matchedChatId is string && data.matchedChatId.size() <= 128))
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    match /admins/{adminUid} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(adminUid)
+        && incoming().keys().hasAll(['email', 'addedBy', 'createdAt'])
+        && incoming().keys().hasOnly(['email', 'addedBy', 'createdAt'])
+        && incoming().addedBy == request.auth.uid
+        && isValidAdminRecord(incoming());
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(adminUid);
+    }
+
+    match /safety_reports/{reportId} {
+      allow get, list: if isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(reportId)
+        && incoming().keys().hasAll(['userId', 'chatId', 'peerName', 'reason', 'status', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['userId', 'chatId', 'peerName', 'reason', 'details', 'status', 'createdAt', 'updatedAt'])
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'open'
+        && isValidSafetyReport(incoming());
+      allow update: if isAdmin()
+        && isValidId(reportId)
+        && isValidSafetyReport(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(reportId);
+    }
+
+    match /users/{userId} {
+      allow get: if (isOwner(userId) || isAdmin()) && isValidId(userId);
+      allow list: if isAdmin();
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && incoming().keys().hasAll(['userId', 'nickname', 'age', 'gender', 'lookingForGender', 'minAge', 'maxAge', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly([
+          'userId', 'nickname', 'age', 'gender', 'intent', 'zodiac', 'bio', 'interests',
+          'avatarUrl', 'lookingForGender', 'minAge', 'maxAge', 'darkTheme', 'wallpaperKey',
+          'readReceiptsEnabled', 'photoConsentRequired', 'seedInitialized', 'createdAt', 'updatedAt'
+        ])
+        && isValidUserProfile(incoming(), userId);
+
+      allow update: if (isOwner(userId) || isAdmin())
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && (
+          isAdmin() ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'nickname', 'age', 'gender', 'intent', 'zodiac', 'bio', 'interests', 'avatarUrl', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'lookingForGender', 'minAge', 'maxAge', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'darkTheme', 'wallpaperKey', 'readReceiptsEnabled', 'photoConsentRequired', 'seedInitialized', 'updatedAt'
+          ])
+        );
+
+      allow delete: if (isOwner(userId) || isAdmin()) && isValidId(userId);
+
+      match /chats/{chatId} {
+        allow get: if (isOwner(userId) || isAdmin()) && isValidId(chatId);
+        allow list: if isOwner(userId) || isAdmin();
+
+        allow create: if isOwner(userId)
+          && isValidId(chatId)
+          && incoming().keys().hasAll([
+            'userId', 'peerName', 'peerAge', 'peerGender', 'lastMessage', 'lastMessageType',
+            'unreadCount', 'favorited', 'blocked', 'sortOrder', 'createdAt', 'updatedAt'
+          ])
+          && incoming().keys().hasOnly([
+            'userId', 'peerName', 'peerAge', 'peerGender', 'peerIntent', 'peerZodiac', 'peerBio',
+            'peerInterests', 'peerAvatarKey', 'peerPhotoUrls', 'peerOnline', 'peerTyping',
+            'lastMessage', 'lastMessageType', 'lastMessageTimeLabel', 'lastMessageOutgoing',
+            'lastMessageRead', 'unreadCount', 'favorited', 'blocked', 'wallpaperKey', 'sortOrder',
+            'createdAt', 'updatedAt'
+          ])
+          && isValidChatThread(incoming(), userId);
+
+        allow update: if (isOwner(userId) || isAdmin())
+          && isValidId(chatId)
+          && isValidChatThread(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && (
+            isAdmin() ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['favorited', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['blocked', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['wallpaperKey', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['unreadCount', 'peerTyping', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'lastMessage', 'lastMessageType', 'lastMessageTimeLabel', 'lastMessageOutgoing',
+              'lastMessageRead', 'unreadCount', 'sortOrder', 'peerTyping', 'updatedAt'
+            ])
+          );
+
+        allow delete: if (isOwner(userId) || isAdmin()) && isValidId(chatId);
+
+        match /messages/{messageId} {
+          allow get: if (isOwner(userId) || isAdmin()) && isValidId(chatId) && isValidId(messageId);
+          allow list: if (isOwner(userId) || isAdmin()) && isValidId(chatId);
+
+          allow create: if isOwner(userId)
+            && isValidId(chatId)
+            && isValidId(messageId)
+            && incoming().keys().hasAll([
+              'userId', 'senderRole', 'senderName', 'text', 'messageType',
+              'readReceipt', 'timeLabel', 'sortOrder', 'createdAt'
+            ])
+            && incoming().keys().hasOnly([
+              'userId', 'senderRole', 'senderName', 'text', 'messageType', 'audioDurationSec',
+              'replyToId', 'replySender', 'replyText', 'photoUrls', 'photosConsented',
+              'photosDismissed', 'readReceipt', 'timeLabel', 'sortOrder', 'createdAt'
+            ])
+            && isValidChatMessage(incoming(), userId);
+
+          allow update: if (isOwner(userId) || isAdmin())
+            && isValidId(chatId)
+            && isValidId(messageId)
+            && isValidChatMessage(incoming(), userId)
+            && incoming().userId == existing().userId
+            && incoming().createdAt == existing().createdAt
+            && (
+              isAdmin() ||
+              incoming().diff(existing()).affectedKeys().hasOnly(['photosConsented', 'photosDismissed']) ||
+              incoming().diff(existing()).affectedKeys().hasOnly(['readReceipt'])
+            );
+
+          allow delete: if (isOwner(userId) || isAdmin()) && isValidId(chatId) && isValidId(messageId);
+        }
+      }
+
+      match /reports/{reportId} {
+        allow get: if (isOwner(userId) || isAdmin()) && isValidId(reportId);
+        allow list: if isOwner(userId) || isAdmin();
+
+        allow create: if isOwner(userId)
+          && isValidId(reportId)
+          && incoming().keys().hasAll(['userId', 'chatId', 'peerName', 'reason', 'createdAt'])
+          && incoming().keys().hasOnly(['userId', 'chatId', 'peerName', 'reason', 'details', 'createdAt'])
+          && isValidUserReport(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if (isOwner(userId) || isAdmin()) && isValidId(reportId);
+      }
+
+      match /queue/{ticketId} {
+        allow get: if (isOwner(userId) || isAdmin()) && isValidId(ticketId);
+        allow list: if isOwner(userId) || isAdmin();
+
+        allow create: if isOwner(userId)
+          && isValidId(ticketId)
+          && incoming().keys().hasAll(['userId', 'lookingForGender', 'minAge', 'maxAge', 'status', 'createdAt', 'updatedAt'])
+          && incoming().keys().hasOnly([
+            'userId', 'lookingForGender', 'minAge', 'maxAge', 'status', 'matchedChatId', 'createdAt', 'updatedAt'
+          ])
+          && isValidMatchTicket(incoming(), userId);
+
+        allow update: if (isOwner(userId) || isAdmin())
+          && isValidId(ticketId)
+          && isValidMatchTicket(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && (isAdmin() || existing().status == 'searching')
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'matchedChatId', 'updatedAt']);
+
+        allow delete: if (isOwner(userId) || isAdmin()) && isValidId(ticketId);
+      }
+    }
+  }
+}

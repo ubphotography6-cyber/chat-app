@@ -1,0 +1,6 @@
+{
+  "name": "RandoChat",
+  "description": "18+ random chat app with interest matching, consent-based photos, voice messages, and light/dark themes powered by Firebase Auth and Cloud Firestore.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
